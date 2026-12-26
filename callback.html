@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GSync – Anmeldung</title>
+  <style>body{font:18px system-ui,sans-serif;max-width:32rem;margin:10vh auto;padding:1.5rem}a:not([hidden]){display:inline-block;padding:12px 18px;background:#6342b4;color:white;border-radius:8px;text-decoration:none}</style>
+</head>
+<body>
+  <h1 id="heading">GSync – Anmeldung</h1>
+  <p id="message">Starte die Anmeldung aus GSync in Obsidian.</p>
+  <a id="open" hidden>Obsidian öffnen</a>
+  <script>
+    const query = new URLSearchParams(location.search);
+    const code = query.get('code');
+    const state = query.get('state') || '';
+    const error = query.get('error');
+    if (code || error) {
+      const output = new URLSearchParams();
+      // GSync encodes the target vault after the tilde in its OAuth state.
+      const separator = state.indexOf('~');
+      if (separator >= 0) {
+        try {
+          let encoded = state.slice(separator + 1).replace(/-/g, '+').replace(/_/g, '/');
+          encoded = encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '=');
+          const vault = new TextDecoder().decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)));
+          if (vault) output.set('vault', vault);
+        } catch { /* Leave vault unspecified if decoding fails. */ }
+      }
+      if (code) output.set('code', code);
+      if (state) output.set('state', state);
+      if (error) output.set('error', error);
+      const destination = 'obsidian://gsync-auth?' + output.toString().split('+').join('%20');
+      document.getElementById('heading').textContent = error ? 'Anmeldung abgebrochen' : 'Zurück zu Obsidian';
+      document.getElementById('message').textContent = 'Falls sich Obsidian nicht automatisch öffnet, tippe auf die Schaltfläche.';
+      const link = document.getElementById('open');
+      link.href = destination;
+      link.hidden = false;
+      try { history.replaceState(null, '', location.pathname); } catch {}
+      setTimeout(() => { location.href = destination; }, 250);
+    }
+  </script>
+</body>
+</html>
